@@ -1,0 +1,1 @@
+class Report { final int id; final String title; final String? image; Report({required this.id, required this.title, this.image}); factory Report.fromJson(Map<String,dynamic> j) => Report(id: j['id'], title: j['title'], image: j['image']); }
