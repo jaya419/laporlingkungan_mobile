@@ -20,9 +20,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Map<String, dynamic>? profile;
   bool loading = true;
 
-  // =========================================================
   // 🔹 Load user data dari LocalStorage dan API
-  // =========================================================
   Future<void> load() async {
     setState(() => loading = true);
     
@@ -75,9 +73,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // =========================================================
   // 🔹 Logout
-  // =========================================================
   Future<void> logout() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -97,9 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // =========================================================
   // 🔹 Hapus Akun
-  // =========================================================
   Future<void> _confirmDeleteAccount() async {
     final TextEditingController passwordController = TextEditingController();
 
@@ -158,33 +152,25 @@ class _ProfilePageState extends State<ProfilePage> {
     load();
   }
 
-  // =========================================================
   // 🔹 Helper: Ambil inisial dari nama
-  // =========================================================
   String getInitial(String? name) {
     if (name == null || name.isEmpty) return 'U';
     return name[0].toUpperCase();
   }
 
-  // =========================================================
   // 🔹 Helper: Cek apakah profil sudah lengkap
-  // =========================================================
   bool get isProfileComplete {
     return profile != null && 
            profile!['nik'] != null && 
            profile!['full_name'] != null;
   }
 
-  // =========================================================
   // 🔹 Helper: Cek apakah field tertentu kosong
-  // =========================================================
   bool isFieldEmpty(String? value) {
     return value == null || value.toString().trim().isEmpty || value == '-';
   }
 
-  // =========================================================
   // 🔹 Helper: Get phone number dengan berbagai kemungkinan field
-  // =========================================================
   String getPhoneNumber() {
     if (profile == null) return '-';
     
@@ -202,9 +188,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return '-';
   }
 
-  // =========================================================
   // 🔹 Helper: Format tanggal bergabung
-  // =========================================================
   String getJoinDate() {
     if (user?['created_at'] != null) {
       try {
@@ -218,9 +202,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return 'Bergabung sejak 2023';
   }
 
-  // =========================================================
   // 🎨 UI COMPONENTS - DENGAN TAMPILAN BARU
-  // =========================================================
 
   Widget _buildProfileInfoCard() {
     final displayName = user?['name'] ?? 'User Name';
@@ -284,7 +266,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: profilePhoto != null
                           ? ClipOval(
                               child: Image.network(
-                                'http://192.168.1.12:8000/storage/$profilePhoto',
+                                'https://0655ee7d9513.ngrok-free.app/storage/$profilePhoto',
                                 width: 80,
                                 height: 80,
                                 fit: BoxFit.cover,

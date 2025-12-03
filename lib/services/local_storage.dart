@@ -5,9 +5,7 @@ import 'package:flutter/foundation.dart';
 class LocalStorage {
   static SharedPreferences? _prefs;
 
-  // =========================================================
   // 🔹 Keys
-  // =========================================================
   static const _keyToken = 'auth_token';
   static const _keyUserId = 'user_id';
   static const _keyUserName = 'user_name';
@@ -18,9 +16,7 @@ class LocalStorage {
   static const _keyLastReports = 'last_reports';
   static const _keyProfileComplete = 'profile_complete'; // 🔑 KEY BARU UNTUK STATUS PROFIL
 
-  // =========================================================
   // 🔹 Inisialisasi
-  // =========================================================
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
   }
@@ -31,9 +27,7 @@ class LocalStorage {
     }
   }
 
-  // =========================================================
   // 🔹 TOKEN
-  // =========================================================
   static String? get token => _prefs?.getString(_keyToken);
 
   static Future<void> setToken(String? token) async {
@@ -55,9 +49,7 @@ class LocalStorage {
     return (_prefs?.getString(_keyToken) ?? '').isNotEmpty;
   }
 
-  // =========================================================
   // 🔹 PROFILE COMPLETION STATUS - METHOD BARU
-  // =========================================================
   static Future<void> setProfileComplete(bool isComplete) async {
     await ensureInitialized();
     await _prefs?.setBool(_keyProfileComplete, isComplete);
@@ -69,9 +61,7 @@ class LocalStorage {
     return _prefs?.getBool(_keyProfileComplete) ?? false;
   }
 
-  // =========================================================
   // 🔹 SAVE USER DATA (untuk register)
-  // =========================================================
   static Future<void> saveUserData(Map<String, dynamic> user) async {
     await ensureInitialized();
     
@@ -86,9 +76,7 @@ class LocalStorage {
     debugPrint("✅ User data saved: ${user['name']} (ID: ${user['id']})");
   }
 
-  // =========================================================
   // 🔹 USER DATA (Lengkap - untuk caching)
-  // =========================================================
   static Future<void> setUserData(Map<String, dynamic> user) async {
     await ensureInitialized();
     if (user.isEmpty) return;
@@ -136,9 +124,7 @@ class LocalStorage {
     };
   }
 
-  // =========================================================
   // 🔹 Getter individual untuk mempermudah
-  // =========================================================
   static int getUserId() => _prefs?.getInt(_keyUserId) ?? 0;
   
   static String getUserName() => _prefs?.getString(_keyUserName) ?? '';
@@ -165,9 +151,7 @@ class LocalStorage {
     await _prefs?.setString(_keyUserData, json.encode(userData));
   }
 
-  // =========================================================
   // 🔹 LOCATION CACHING
-  // =========================================================
   static Future<void> setLastLocation(Map<String, dynamic> location) async {
     await ensureInitialized();
     try {
@@ -195,9 +179,7 @@ class LocalStorage {
     await _prefs?.remove(_keyLastLocation);
   }
 
-  // =========================================================
   // 🔹 RECENT REPORTS CACHING
-  // =========================================================
   static Future<void> setRecentReports(List<dynamic> reports) async {
     await ensureInitialized();
     try {
@@ -225,9 +207,7 @@ class LocalStorage {
     await _prefs?.remove(_keyRecentReports);
   }
 
-  // =========================================================
   // 🔥 LAST REPORTS CACHING
-  // =========================================================
   static Future<void> setLastReports(List<dynamic> reports) async {
     await ensureInitialized();
     try {
@@ -258,9 +238,7 @@ class LocalStorage {
     await _prefs?.remove(_keyLastReports);
   }
 
-  // =========================================================
   // 🔹 SIMPAN SESSION (token + user) setelah login/register
-  // =========================================================
   static Future<void> saveLoginSession({
     required String token,
     required Map<String, dynamic> user,
@@ -271,9 +249,7 @@ class LocalStorage {
     debugPrint("✅ Login session saved for user: ${user['name']}");
   }
 
-  // =========================================================
   // 🔹 HAPUS SEMUA DATA / LOGOUT
-  // =========================================================
   static Future<void> clearUserData() async {
     await ensureInitialized();
     await _prefs?.remove(_keyUserId);
@@ -289,9 +265,7 @@ class LocalStorage {
     debugPrint("✅ All local storage data cleared");
   }
 
-  // =========================================================
   // 🔹 CLEAR CACHE DATA (tapi tetap login)
-  // =========================================================
   static Future<void> clearCacheData() async {
     await ensureInitialized();
     await _prefs?.remove(_keyLastLocation);
@@ -299,9 +273,7 @@ class LocalStorage {
     await _prefs?.remove(_keyLastReports);
   }
 
-  // =========================================================
   // 🔹 DEBUG INFO
-  // =========================================================
   static Future<void> printDebugInfo() async {
     await ensureInitialized();
     debugPrint("=== LOCAL STORAGE DEBUG INFO ===");

@@ -36,10 +36,6 @@ class _ReportPageState extends State<ReportPage> {
   final List<Map<String, String>> _categories = [
     {'value': 'sampah_menumpuk', 'label': 'Sampah Menumpuk'},
     {'value': 'lingkungan_kotor', 'label': 'Lingkungan Kotor'},
-    {'value': 'sampah_liar', 'label': 'Sampah Liar'},
-    {'value': 'saluran_air_mampet', 'label': 'Saluran Air Mampet'},
-    {'value': 'taman_kotor', 'label': 'Taman Kotor'},
-    {'value': 'lainnya', 'label': 'Lainnya'},
   ];
 
   File? _selectedImage;
@@ -83,9 +79,7 @@ class _ReportPageState extends State<ReportPage> {
     super.dispose();
   }
 
-  // ======================================================
   // 🔥 METHOD BARU: CEK APAKAH LOKASI DI KOTA PALU DENGAN VALIDASI KOORDINAT
-  // ======================================================
   Future<bool> _isLocationInPalu(double lat, double lon) async {
     try {
       // 🔥 VALIDASI 1: CEK BATAS KOORDINAT KOTA PALU
@@ -138,9 +132,7 @@ class _ReportPageState extends State<ReportPage> {
     }
   }
 
-  // ======================================================
   // 🔥 METHOD UNTUK MENGHITUNG JARAK ANTAR KOORDINAT (dalam km)
-  // ======================================================
   double _calculateDistance(double lat1, double lon1, double lat2, double lon2) {
     const earthRadius = 6371; // Radius bumi dalam km
 
@@ -161,16 +153,12 @@ class _ReportPageState extends State<ReportPage> {
     return degrees * pi / 180;
   }
 
-  // ======================================================
   // 🔥 METHOD BARU: CEK CEPAT BATAS WILAYAH (TANPA API CALL)
-  // ======================================================
   bool _isInPaluBoundary(double lat, double lon) {
     return lat >= _minLat && lat <= _maxLat && lon >= _minLng && lon <= _maxLng;
   }
 
-  // ======================================================
   // 🔥 METHOD BARU: TAMPILKAN DIALOG PERINGATAN LUAR KOTA PALU
-  // ======================================================
   void _showOutsidePaluWarning() {
     showDialog(
       context: context,
@@ -261,9 +249,7 @@ class _ReportPageState extends State<ReportPage> {
     );
   }
 
-  // ======================================================
   // 🔥 METHOD BARU: HANDLE TAP PADA MAP DENGAN VALIDASI KETAT
-  // ======================================================
 // ======================================================
 // 🔥 METHOD BARU: HANDLE TAP PADA MAP TANPA DELAY
 // ======================================================
@@ -304,9 +290,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
   }
 }
 
-  // ======================================================
   // 🔹 PILIH GAMBAR
-  // ======================================================
   Future<void> pickImage() async {
     try {
       final picker = ImagePicker();
@@ -328,9 +312,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // ======================================================
   // 🔥 AMBIL LOKASI - DENGAN VALIDASI BOUNDARY KOTA PALU
-  // ======================================================
   Future<void> getCurrentLocation() async {
     if (_gettingLocation) return;
     
@@ -423,9 +405,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // ======================================================
   // 🔧 METHOD UNTUK MENERAPKAN LOKASI KE UI
-  // ======================================================
   void _applyLocationToUI(Position position) {
     final newLatLng = LatLng(position.latitude, position.longitude);
     
@@ -445,9 +425,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     _getAddressFromLatLng(position.latitude, position.longitude);
   }
 
-  // ======================================================
   // 🔹 KONVERSI KOORDINAT → ALAMAT
-  // ======================================================
   Future<void> _getAddressFromLatLng(double lat, double lon) async {
     try {
       final placemarks = await placemarkFromCoordinates(lat, lon);
@@ -468,9 +446,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // ======================================================
   // 🔹 LOAD MAP DENGAN LOKASI DEFAULT
-  // ======================================================
   void _loadMapWithDefaultLocation() {
     setState(() {
       _mapLoaded = true;
@@ -487,9 +463,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     _getAddressFromLatLng(_defaultLocation.latitude, _defaultLocation.longitude);
   }
 
-  // ======================================================
   // 🔥 KIRIM LAPORAN - DENGAN VALIDASI KOTA PALU DOUBLE CHECK
-  // ======================================================
   Future<void> submitReport() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -578,9 +552,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // ======================================================
   // 🔹 RESET FORM - DIPERBAIKI UNTUK MEMBERSIHKAN SEMUA FIELD
-  // ======================================================
   void _resetForm() {
     _formKey.currentState?.reset();
     _titleController.clear();
@@ -603,9 +575,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     debugPrint("🔄 Form berhasil direset");
   }
 
-  // ======================================================
   // 🎨 UI COMPONENTS
-  // ======================================================
 
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1318,9 +1288,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     );
   }
 
-  // ======================================================
   // 🔹 BUILD UI UTAMA
-  // ======================================================
   @override
   Widget build(BuildContext context) {
     return Scaffold(

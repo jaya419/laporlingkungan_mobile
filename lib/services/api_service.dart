@@ -4,12 +4,10 @@ import 'package:http/http.dart' as http;
 import 'local_storage.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://192.168.1.12:8000/api';
+  static const String baseUrl = 'https://0655ee7d9513.ngrok-free.app';
   static const Duration _timeout = Duration(seconds: 15);
 
-  // ======================================================
   // 🔹 TOKEN & HEADER
-  // ======================================================
   static Future<String?> getToken() async => LocalStorage.token;
 
   static Future<Map<String, String>> getHeaders({bool isJson = false}) async {
@@ -21,9 +19,7 @@ class ApiService {
     };
   }
 
-  // ======================================================
   // 🔹 SAFE JSON DECODE
-  // ======================================================
   static Map<String, dynamic> _safeDecode(String body) {
     try {
       return jsonDecode(body);
@@ -32,9 +28,7 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 RESPONSE HANDLER
-  // ======================================================
   static Map<String, dynamic> _response(http.Response res) {
     final data = _safeDecode(res.body);
     final bool success = res.statusCode >= 200 && res.statusCode < 300;
@@ -61,9 +55,7 @@ class ApiService {
     };
   }
 
-  // ======================================================
   // 🔹 ERROR HANDLER
-  // ======================================================
   static Map<String, dynamic> _error(dynamic e) {
     String message = 'Koneksi gagal: ${e.toString()}';
     if (e is SocketException) message = 'Tidak ada koneksi internet';
@@ -72,9 +64,7 @@ class ApiService {
     return {'success': false, 'message': message};
   }
 
-  // ======================================================
   // 🔹 SAFE REQUEST (Timeout + Retry)
-  // ======================================================
   static Future<http.Response> _safeRequest(Future<http.Response> Function() call) async {
     try {
       return await call().timeout(_timeout);
@@ -83,14 +73,28 @@ class ApiService {
     }
   }
 
-  // ======================================================
+  // 🔹 VERIFY NIK (10-15 digit) - SAMA DENGAN NO TELEPON
+  static Future<Map<String, dynamic>> verifyNik(String nik) async {
+    try {
+      final headers = await getHeaders(isJson: true);
+      final res = await _safeRequest(() => http.post(
+            Uri.parse('$baseUrl/api/verify-nik'),
+            headers: headers,
+            body: jsonEncode({'nik': nik}),
+          ));
+
+      return _response(res);
+    } catch (e) {
+      return _error(e);
+    }
+  }
+
   // 🔹 DELETE USER BY EMAIL
-  // ======================================================
   static Future<Map<String, dynamic>> deleteUserByEmail(String email) async {
     try {
       final headers = await getHeaders(isJson: true);
       final res = await _safeRequest(() => http.post(
-            Uri.parse('$baseUrl/delete-user-by-email'),
+            Uri.parse('$baseUrl/api/delete-user-by-email'),
             headers: headers,
             body: jsonEncode({'email': email}),
           ));
@@ -105,14 +109,12 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 REGISTER - UPDATE DENGAN PROFIL COMPLETE STATUS
-  // ======================================================
   static Future<Map<String, dynamic>> register(
       String name, String email, String password) async {
     try {
       final res = await _safeRequest(() => http.post(
-            Uri.parse('$baseUrl/register'),
+            Uri.parse('$baseUrl/api/register'),
             headers: {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
@@ -143,14 +145,12 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 LOGIN - UPDATE DENGAN PROFIL CHECK
-  // ======================================================
   static Future<Map<String, dynamic>> login(
       String email, String password) async {
     try {
       final res = await _safeRequest(() => http.post(
-            Uri.parse('$baseUrl/login'),
+            Uri.parse('$baseUrl/api/login'),
             headers: {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
@@ -198,8 +198,8 @@ class ApiService {
             profile['full_name'].toString().isNotEmpty &&
             profile['address'] != null && 
             profile['address'].toString().isNotEmpty &&
-            profile['phone'] != null && 
-            profile['phone'].toString().isNotEmpty &&
+            profile['phone_number'] != null && 
+            profile['phone_number'].toString().isNotEmpty &&
             profile['photo'] != null && 
             profile['photo'].toString().isNotEmpty;
         
@@ -212,38 +212,32 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 LOGOUT
-  // ======================================================
   static Future<void> logout() async {
     try {
       final headers = await getHeaders();
-      await http.post(Uri.parse('$baseUrl/logout'), headers: headers).timeout(_timeout);
+      await http.post(Uri.parse('$baseUrl/api/logout'), headers: headers).timeout(_timeout);
     } catch (_) {}
     await LocalStorage.clearAll();
   }
 
-  // ======================================================
   // 🔹 GET USER DATA
-  // ======================================================
   static Future<Map<String, dynamic>> getUserData() async {
     try {
       final headers = await getHeaders();
-      final res = await http.get(Uri.parse('$baseUrl/user'), headers: headers);
+      final res = await http.get(Uri.parse('$baseUrl/api/user'), headers: headers);
       return _response(res);
     } catch (e) {
       return _error(e);
     }
   }
 
-  // ======================================================
   // 🔹 DELETE ACCOUNT
-  // ======================================================
   static Future<Map<String, dynamic>> deleteAccount(String password) async {
     try {
       final headers = await getHeaders(isJson: true);
       final res = await _safeRequest(() => http.post(
-            Uri.parse('$baseUrl/delete-account'),
+            Uri.parse('$baseUrl/api/delete-account'),
             headers: headers,
             body: jsonEncode({'password': password}),
           ));
@@ -256,24 +250,20 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 GET PROFILE
-  // ======================================================
   static Future<Map<String, dynamic>> getProfile(int? userId) async {
     if (userId == null) return {'success': false, 'message': 'User ID kosong'};
     try {
       final headers = await getHeaders();
       final res = await _safeRequest(() =>
-          http.get(Uri.parse('$baseUrl/profile/$userId'), headers: headers));
+          http.get(Uri.parse('$baseUrl/api/profile/$userId'), headers: headers));
       return _response(res);
     } catch (e) {
       return _error(e);
     }
   }
 
-  // ======================================================
   // 🔹 COMPLETE PROFILE - UPDATE DENGAN PROFIL COMPLETE STATUS
-  // ======================================================
   static Future<Map<String, dynamic>> completeProfile({
     required String nik,
     required String fullName,
@@ -286,7 +276,7 @@ class ApiService {
       final token = await getToken();
       final req = http.MultipartRequest(
         'POST',
-        Uri.parse('$baseUrl/profile/complete'),
+        Uri.parse('$baseUrl/api/profile/complete'),
       );
 
       if (token != null && token.isNotEmpty) {
@@ -321,9 +311,7 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 UPDATE PROFILE
-  // ======================================================
   static Future<Map<String, dynamic>> updateProfile({
     required int id,
     required String nik,
@@ -337,7 +325,7 @@ class ApiService {
       final token = await getToken();
       final req = http.MultipartRequest(
         'POST',
-        Uri.parse('$baseUrl/profile/update/$id'),
+        Uri.parse('$baseUrl/api/profile/update/$id'),
       );
 
       if (token != null && token.isNotEmpty) {
@@ -364,37 +352,31 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 GET ALL REPORTS
-  // ======================================================
   static Future<Map<String, dynamic>> getReports() async {
     try {
       final headers = await getHeaders();
       final res = await _safeRequest(
-          () => http.get(Uri.parse('$baseUrl/reports'), headers: headers));
+          () => http.get(Uri.parse('$baseUrl/api/reports'), headers: headers));
       return _response(res);
     } catch (e) {
       return _error(e);
     }
   }
 
-  // ======================================================
   // 🔹 GET RECENT REPORTS
-  // ======================================================
   static Future<Map<String, dynamic>> getRecentReports() async {
     try {
       final headers = await getHeaders();
       final res = await _safeRequest(
-          () => http.get(Uri.parse('$baseUrl/reports/recent'), headers: headers));
+          () => http.get(Uri.parse('$baseUrl/api/reports/recent'), headers: headers));
       return _response(res);
     } catch (e) {
       return _error(e);
     }
   }
 
-  // ======================================================
   // 🔹 CREATE REPORT
-  // ======================================================
   static Future<Map<String, dynamic>> postReport({
     required String title,
     required String description,
@@ -405,7 +387,7 @@ class ApiService {
   }) async {
     try {
       final token = await getToken();
-      final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/reports'));
+      final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/reports'));
 
       if (token != null && token.isNotEmpty) {
         req.headers['Authorization'] = 'Bearer $token';
@@ -431,14 +413,12 @@ class ApiService {
     }
   }
 
-  // ======================================================
   // 🔹 DELETE REPORT
-  // ======================================================
   static Future<Map<String, dynamic>> deleteReport(int id) async {
     try {
       final headers = await getHeaders();
       final res = await _safeRequest(
-          () => http.delete(Uri.parse('$baseUrl/reports/$id'), headers: headers));
+          () => http.delete(Uri.parse('$baseUrl/api/reports/$id'), headers: headers));
       return _response(res);
     } catch (e) {
       return _error(e);

@@ -31,9 +31,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
   String? _profilePhoto;
   String? _userName;
 
-  // =========================================================
   // 🔹 Load semua laporan dari backend - DIPERBAIKI
-  // =========================================================
   Future<void> load() async {
     if (!mounted) return;
     
@@ -84,9 +82,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔥 LOAD USER DAN PROFILE - SAMA SEPERTI DI PROFILE PAGE
-  // =========================================================
   Future<void> _loadUserAndProfile() async {
     try {
       // SAMA PERSIS DENGAN CARA DI PROFILE PAGE
@@ -137,17 +133,13 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔹 Helper: Ambil inisial dari nama - SAMA SEPERTI DI PROFILE PAGE
-  // =========================================================
   String getInitial(String? name) {
     if (name == null || name.isEmpty) return 'U';
     return name[0].toUpperCase();
   }
 
-  // =========================================================
   // 🔹 Hapus laporan - DIPERBARUI DENGAN CALLBACK
-  // =========================================================
   Future<void> deleteReport(int id, String title) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -190,9 +182,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔹 Helper: Buat URL gambar penuh - DIPERBAIKI
-  // =========================================================
   String getImageUrl(dynamic r) {
     try {
       final image = r['image'] ?? '';
@@ -202,7 +192,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
       if (image.startsWith('http')) return image;
       
       // Jika relative path, tambahkan base URL
-      const baseUrl = 'http://192.168.1.12:8000';
+      const baseUrl = 'https://0655ee7d9513.ngrok-free.app';
       return '$baseUrl/storage/$image';
     } catch (e) {
       debugPrint("Error getImageUrl: $e");
@@ -210,9 +200,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔹 Format waktu relatif - DIPERBAIKI
-  // =========================================================
   String getRelativeTime(String? dateString) {
     if (dateString == null) return '-';
     try {
@@ -232,9 +220,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔥 METHOD BARU: Tampilkan foto full screen
-  // =========================================================
   void _showFullScreenImage(String imageUrl, String title) {
     showDialog(
       context: context,
@@ -373,9 +359,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     );
   }
 
-  // =========================================================
   // 🔥 METHOD BARU: GET STATUS COLOR - SAMA SEPERTI DI HOME PAGE
-  // =========================================================
   Color getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'selesai':
@@ -390,9 +374,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔥 METHOD BARU: GET STATUS TEXT - SAMA SEPERTI DI HOME PAGE
-  // =========================================================
   String getStatusText(String status) {
     switch (status.toLowerCase()) {
       case 'selesai':
@@ -407,9 +389,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     }
   }
 
-  // =========================================================
   // 🔹 Cek perubahan ketika halaman aktif kembali
-  // =========================================================
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -436,9 +416,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  // =========================================================
   // 🎨 UI COMPONENTS - MENGIKUTI TAMPILAN HOME PAGE
-  // =========================================================
 
   Widget _buildEmptyState() {
     return Center(

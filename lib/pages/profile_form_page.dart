@@ -19,6 +19,8 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
   Map<String, dynamic>? profile;
   bool loading = false;
   bool submitting = false;
+  bool _isCheckingNik = false;
+  bool _isNikValid = false;
   int _currentStep = 0;
 
   // Controllers untuk form
@@ -33,7 +35,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  // Warna tema hijau (sama dengan RegisterPage)
+  // Warna tema
   final Color _primaryColor = Color(0xFF2E8B57);
   final Color _secondaryColor = Color(0xFF3CB371);
   final Color _backgroundColor = Color(0xFFF8FAFC);
@@ -43,6 +45,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
   final Color _borderColor = Color(0xFFD1FAE5);
   final Color _successColor = Color(0xFF059669);
   final Color _errorColor = Color(0xFFDC2626);
+  final Color _warningColor = Color(0xFFF59E0B);
 
   @override
   void initState() {
@@ -66,14 +69,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
     _loadData();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (user == null && profile == null) {
-      _loadData();
-    }
-  }
-
   Future<void> _loadData() async {
     if (user != null || profile != null) return;
 
@@ -87,7 +82,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
       final existingProfile = p['data'];
 
       if (success && existingProfile != null) {
-        // Jika profil sudah lengkap, arahkan ke MainPage
         await LocalStorage.setProfileComplete(true);
         if (context.mounted) {
           Navigator.pushAndRemoveUntil(
@@ -125,6 +119,78 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
     }
   }
 
+Future<void> _checkNik(String nik) async {
+
+  print('🔍 Debug Info:');
+  print('  - API Base URL: ${ApiService.baseUrl}');
+  print('  - NIK untuk verifikasi: $nik');
+  print('🔄 Memulai verifikasi NIK: $nik (${nik.length} digit)');
+  
+  // VALIDASI: MINIMAL 10 DIGIT, MAKSIMAL 16 DIGIT
+  if (nik.length < 10) {
+    setState(() {
+      _isNikValid = false;
+      _isCheckingNik = false;
+    });
+    print('❌ NIK kurang dari 10 digit');
+    _showSnackBar('NIK minimal 10 digit', isError: true);
+    return;
+  }
+  
+  if (nik.length > 16) {
+    setState(() {
+      _isNikValid = false;
+      _isCheckingNik = false;
+    });
+    print('❌ NIK lebih dari 16 digit');
+    _showSnackBar('NIK maksimal 16 digit', isError: true);
+    return;
+  }
+
+  // Validasi format NIK (harus angka)
+  if (!RegExp(r'^[0-9]+$').hasMatch(nik)) {
+    setState(() {
+      _isNikValid = false;
+      _isCheckingNik = false;
+    });
+    print('❌ NIK bukan angka');
+    _showSnackBar('NIK harus berupa angka', isError: true);
+    return;
+  }
+
+  setState(() => _isCheckingNik = true);
+  print('⏳ Menunggu respons API...');
+  
+  try {
+    final result = await ApiService.verifyNik(nik);
+    print('📥 Respons API: ${result['success']} - ${result['message']}');
+    
+    setState(() {
+      _isCheckingNik = false;
+      _isNikValid = result['success'] == true;
+      print('✅ NIK valid: $_isNikValid');
+      
+      if (_isNikValid && _full.text.isEmpty) {
+        final fullName = result['data']?['full_name'] ?? '';
+        if (fullName.isNotEmpty) {
+          _full.text = fullName;
+          _showSnackBar('Nama otomatis diisi sesuai data NIK', isError: false);
+        }
+      }
+    });
+    
+    if (!_isNikValid) {
+      _showSnackBar('NIK tidak sebagai warga kota palu.', isError: true);
+    } else {
+      _showSnackBar('NIK valid (${nik.length} digit)', isError: false);
+    }
+  } catch (e) {
+    setState(() => _isCheckingNik = false);
+    print(' Error verifikasi NIK: $e');
+    _showSnackBar('Gagal memverifikasi NIK: $e', isError: true);
+  }
+}
+
   bool _validateStep1() {
     if (_full.text.isEmpty) {
       _showSnackBar('Nama lengkap harus diisi', isError: true);
@@ -139,34 +205,73 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
     return true;
   }
 
-  bool _validateStep2() {
-    if (_nik.text.isEmpty) {
-      _showSnackBar('NIK harus diisi', isError: true);
-      return false;
-    }
-    
-    if (_nik.text.length < 10) {
-      _showSnackBar('NIK minimal 10 digit', isError: true);
-      return false;
-    }
-    
-    if (_nik.text.length > 16) {
-      _showSnackBar('NIK maksimal 16 digit', isError: true);
-      return false;
-    }
-
-    if (_phone.text.isEmpty) {
-      _showSnackBar('Nomor telepon harus diisi', isError: true);
-      return false;
-    }
-
-    if (_photo == null) {
-      _showSnackBar('Foto profil harus diisi', isError: true);
-      return false;
-    }
-
-    return true;
+bool _validateStep2() {
+  print('Memvalidasi Step 2...');
+  print('NIK: ${_nik.text} (${_nik.text.length} digit)');
+  print('NIK Valid: $_isNikValid');
+  print('No Telepon: ${_phone.text} (${_phone.text.length} digit)');
+  print('Foto: ${_photo != null}');
+  
+  if (_nik.text.isEmpty) {
+    print('NIK kosong');
+    _showSnackBar('NIK harus diisi', isError: true);
+    return false;
   }
+  
+  // VALIDASI: MINIMAL 10 DIGIT, MAKSIMAL 16 DIGIT
+  if (_nik.text.length < 10) {
+    print('NIK kurang dari 10 digit');
+    _showSnackBar('NIK minimal 10 digit', isError: true);
+    return false;
+  }
+  
+  if (_nik.text.length > 16) {
+    print('NIK lebih dari 16 digit');
+    _showSnackBar('NIK maksimal 16 digit', isError: true);
+    return false;
+  }
+
+  // Validasi NIK harus angka
+  if (!RegExp(r'^[0-9]+$').hasMatch(_nik.text)) {
+    print(' NIK bukan angka');
+    _showSnackBar('NIK harus berupa angka', isError: true);
+    return false;
+  }
+
+  if (!_isNikValid) {
+    print('NIK tidak valid di database');
+    _showSnackBar('NIK tidak valid. NIK bukan warga kota Palu.', isError: true);
+    return false;
+  }
+
+  if (_phone.text.isEmpty) {
+    print(' No telepon kosong');
+    _showSnackBar('Nomor telepon harus diisi', isError: true);
+    return false;
+  }
+
+  // Validasi nomor telepon
+  if (_phone.text.length < 10 || _phone.text.length > 15) {
+    print(' No telepon tidak valid panjang');
+    _showSnackBar('Nomor telepon harus 10-15 digit', isError: true);
+    return false;
+  }
+
+  if (!RegExp(r'^[0-9]+$').hasMatch(_phone.text)) {
+    print('No telepon bukan angka');
+    _showSnackBar('Nomor telepon harus berupa angka', isError: true);
+    return false;
+  }
+
+  if (_photo == null) {
+    print(' Foto belum dipilih');
+    _showSnackBar('Foto profil harus diisi', isError: true);
+    return false;
+  }
+
+  print(' Step 2 valid');
+  return true;
+}
 
   void _nextStep() {
     if (_currentStep == 0 && _validateStep1()) {
@@ -200,11 +305,12 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
       );
 
       if (res['success'] == true) {
-        // Tandai profil sudah lengkap
         await LocalStorage.setProfileComplete(true);
         
         if (context.mounted) {
-          // Arahkan ke MainPage setelah profil lengkap
+          _showSnackBar('Profil berhasil disimpan!', isError: false);
+          await Future.delayed(Duration(milliseconds: 500));
+          
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (_) => const MainPage()),
@@ -231,7 +337,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
       final userEmail = userData['email']?.toString() ?? '';
       
       if (userEmail.isNotEmpty) {
-        debugPrint('🗑️ Menghapus user dengan email: $userEmail');
         final deleteResponse = await ApiService.deleteUserByEmail(userEmail);
         
         if (deleteResponse['success'] == true) {
@@ -568,7 +673,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
           ),
           child: Row(
             children: [
-              // Step 1 Indicator
               Expanded(
                 child: Column(
                   children: [
@@ -597,14 +701,12 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
                   ],
                 ),
               ),
-              // Line
               Expanded(
                 child: Container(
                   height: 2,
                   color: _currentStep >= 1 ? _primaryColor : Color(0xFFE5E7EB),
                 ),
               ),
-              // Step 2 Indicator
               Expanded(
                 child: Column(
                   children: [
@@ -815,6 +917,8 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
           ),
           child: TextFormField(
             controller: _address,
+            maxLines: 3,
+            minLines: 3,
             decoration: InputDecoration(
               hintText: 'Masukkan alamat lengkap di Kota Palu',
               border: OutlineInputBorder(
@@ -833,7 +937,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
                 child: Icon(FontAwesomeIcons.locationDot, size: 18, color: _hintColor),
               ),
             ),
-            maxLines: 3,
             style: TextStyle(fontSize: 16, color: _textColor),
           ),
         ),
@@ -999,92 +1102,179 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
     );
   }
 
-  Widget _buildNIKField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              FontAwesomeIcons.idCard,
-              size: 16,
-              color: _primaryColor,
+Widget _buildNIKField() {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Icon(
+            FontAwesomeIcons.idCard,
+            size: 16,
+            color: _primaryColor,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'NIK *',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: _textColor,
             ),
-            const SizedBox(width: 8),
-            Text(
-              'NIK *',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: _textColor,
+          ),
+          if (_isCheckingNik)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _primaryColor,
+                ),
               ),
+            ),
+          if (_nik.text.isNotEmpty && !_isCheckingNik)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                _isNikValid ? Icons.verified : Icons.error_outline,
+                color: _nik.text.isEmpty 
+                    ? _hintColor
+                    : _nik.text.length < 10 
+                        ? _errorColor 
+                        : _nik.text.length > 16 
+                            ? _errorColor 
+                            : _isNikValid 
+                                ? _successColor 
+                                : _warningColor,
+                size: 16,
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: TextFormField(
-            controller: _nik,
-            decoration: InputDecoration(
-              hintText: 'Masukkan 10-16 digit NIK',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: _primaryColor, width: 2),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              filled: true,
-              fillColor: Color(0xFFF9FAFB),
-              prefixIcon: Container(
-                margin: const EdgeInsets.all(12),
-                child: Icon(FontAwesomeIcons.idCard, size: 18, color: _hintColor),
+        child: TextFormField(
+          controller: _nik,
+          decoration: InputDecoration(
+            hintText: 'Masukkan 10-16 digit NIK',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(
+                color: _nik.text.isEmpty
+                    ? _primaryColor
+                    : _nik.text.length < 10 
+                        ? _errorColor 
+                        : _nik.text.length > 16 
+                            ? _errorColor 
+                            : _isNikValid 
+                                ? _successColor 
+                                : _warningColor,
+                width: 2
               ),
             ),
-            keyboardType: TextInputType.number,
-            maxLength: 16,
-            style: TextStyle(fontSize: 16, color: _textColor),
-            onChanged: (value) => setState(() {}),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            filled: true,
+            fillColor: Color(0xFFF9FAFB),
+            prefixIcon: Container(
+              margin: const EdgeInsets.all(12),
+              child: Icon(FontAwesomeIcons.idCard, size: 18, color: _hintColor),
+            ),
+            suffixIcon: _nik.text.isNotEmpty && !_isCheckingNik
+                ? Icon(
+                    _nik.text.length < 10 ? Icons.error : 
+                    _nik.text.length > 16 ? Icons.error : 
+                    _isNikValid ? Icons.check_circle : Icons.info_outline,
+                    color: _nik.text.isEmpty 
+                        ? _hintColor
+                        : _nik.text.length < 10 
+                            ? _errorColor 
+                            : _nik.text.length > 16 
+                                ? _errorColor 
+                                : _isNikValid 
+                                    ? _successColor 
+                                    : _warningColor,
+                  )
+                : null,
           ),
+          keyboardType: TextInputType.number,
+          maxLength: 16, // MAKSIMAL 16 DIGIT
+          style: TextStyle(fontSize: 16, color: _textColor),
+          onChanged: (value) {
+            setState(() {});
+            
+            // Hanya terima angka
+            if (value.isNotEmpty && !RegExp(r'^[0-9]*$').hasMatch(value)) {
+              _nik.text = value.replaceAll(RegExp(r'[^0-9]'), '');
+              _nik.selection = TextSelection.fromPosition(
+                TextPosition(offset: _nik.text.length)
+              );
+              return;
+            }
+            
+            // Reset validasi NIK jika panjang berubah
+            if (value.length < 10 || value.length > 16) {
+              setState(() => _isNikValid = false);
+            }
+            
+            // Cek NIK otomatis ketika sudah 10-16 digit
+            if (value.length >= 10 && value.length <= 16) {
+              _checkNik(value);
+            }
+          },
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          Text(
+            '${_nik.text.length}/16 digit',
+            style: TextStyle(
+              color: _nik.text.isEmpty ? _hintColor :
+                     _nik.text.length < 10 ? _errorColor :
+                     _nik.text.length > 16 ? _errorColor :
+                     _isNikValid ? _successColor : _warningColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const Spacer(),
+          if (_nik.text.isNotEmpty)
             Text(
-              '${_nik.text.length}/16 digit',
+              _nik.text.length < 10 ? 'Minimal 10 digit' :
+              _nik.text.length >= 10 && _nik.text.length <= 16 && _isCheckingNik 
+                ? 'Memverifikasi...' :
+              _nik.text.length >= 10 && _nik.text.length <= 16 && !_isCheckingNik
+                ? (_isNikValid ? '✓ NIK Valid' : '✗ NIK Tidak Terdaftar')
+                : 'Maksimal 16 digit',
               style: TextStyle(
-                color: _nik.text.length < 10 ? _errorColor : 
-                       _nik.text.length > 16 ? _errorColor : _successColor,
+                color: _nik.text.isEmpty ? _hintColor :
+                       _nik.text.length < 10 ? _errorColor :
+                       _nik.text.length > 16 ? _errorColor :
+                       _isNikValid ? _successColor : _warningColor,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const Spacer(),
-            if (_nik.text.isNotEmpty)
-              Text(
-                _nik.text.length < 10 ? 'Minimal 10 digit' : '✓ Valid',
-                style: TextStyle(
-                  color: _nik.text.length < 10 ? _errorColor : _successColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+        ],
+      ),
+    ],
+  );
+}
 
   Widget _buildPhoneField() {
     return Column(
@@ -1121,8 +1311,10 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
           ),
           child: TextFormField(
             controller: _phone,
+            keyboardType: TextInputType.phone,
+            maxLength: 15,
             decoration: InputDecoration(
-              hintText: 'Masukkan nomor telepon aktif',
+              hintText: 'Masukkan 10-15 digit nomor telepon',
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
@@ -1139,9 +1331,41 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
                 child: Icon(FontAwesomeIcons.phone, size: 18, color: _hintColor),
               ),
             ),
-            keyboardType: TextInputType.phone,
             style: TextStyle(fontSize: 16, color: _textColor),
+            onChanged: (value) {
+              if (value.isNotEmpty && !RegExp(r'^[0-9]*$').hasMatch(value)) {
+                _phone.text = value.replaceAll(RegExp(r'[^0-9]'), '');
+                _phone.selection = TextSelection.fromPosition(
+                  TextPosition(offset: _phone.text.length)
+                );
+                return;
+              }
+              setState(() {});
+            },
           ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Text(
+              '${_phone.text.length}/15 digit',
+              style: TextStyle(
+                color: _phone.text.length < 10 ? _errorColor : _successColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const Spacer(),
+            if (_phone.text.isNotEmpty)
+              Text(
+                _phone.text.length < 10 ? 'Minimal 10 digit' : '✓ Valid',
+                style: TextStyle(
+                  color: _phone.text.length < 10 ? _errorColor : _successColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -1193,183 +1417,190 @@ class _ProfileFormPageState extends State<ProfileFormPage> with SingleTickerProv
     );
   }
 
-  Widget _buildStep2Buttons() {
-    final isStep2Valid = _nik.text.length >= 10 && 
-                        _phone.text.isNotEmpty && 
-                        _photo != null;
+Widget _buildStep2Buttons() {
+  // NIK HARUS 10-16 DIGIT DAN VALID
+  final isStep2Valid = _nik.text.isNotEmpty && 
+                      _nik.text.length >= 10 && // MINIMAL 10 DIGIT
+                      _nik.text.length <= 16 && // MAKSIMAL 16 DIGIT
+                      _isNikValid && 
+                      _phone.text.length >= 10 &&
+                      _phone.text.length <= 15 &&
+                      _photo != null;
 
-    return Column(
-      children: [
-        // Save Profile Button (Utama - lebih besar)
-        Container(
-          width: double.infinity,
-          height: 56,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: isStep2Valid
-                ? [
-                    BoxShadow(
-                      color: _primaryColor.withOpacity(0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
-                    ),
-                  ]
-                : null,
-          ),
-          child: ElevatedButton(
-            onPressed: isStep2Valid && !submitting ? submit : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isStep2Valid ? _primaryColor : Color(0xFF9CA3AF),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: submitting
-                ? SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.save_rounded, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Simpan Profil",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        
-        // Dua tombol kecil bersebelahan di bawah
-        Row(
-          children: [
-            // Previous Button (kecil)
-            Expanded(
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  border: Border.all(color: _primaryColor),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: OutlinedButton(
-                  onPressed: _previousStep,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _primaryColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    side: BorderSide.none,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.arrow_back_rounded, size: 16),
-                      const SizedBox(width: 6),
-                      Text(
-                        "Data Pribadi",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            
-            // Back to Register Button (kecil)
-            Expanded(
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  border: Border.all(color: _hintColor),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: OutlinedButton(
-                  onPressed: submitting ? null : _backToRegister,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _hintColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    side: BorderSide.none,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        FontAwesomeIcons.arrowLeft,
-                        color: _hintColor,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        "Ke Register",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  print('🎯 Tombol Simpan Profil - Valid: $isStep2Valid');
+  print('  - NIK: ${_nik.text.isNotEmpty} (${_nik.text.length} digit)');
+  print('  - NIK Valid: $_isNikValid');
+  print('  - No HP: ${_phone.text.length >= 10 && _phone.text.length <= 15}');
+  print('  - Foto: ${_photo != null}');
 
-  Widget _buildInfoCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _currentStep == 0 ? Color(0xFFEFF6FF) : Color(0xFFFEF7ED),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: _currentStep == 0 ? Color(0xFF60A5FA) : Color(0xFFFDBA74),
+  return Column(
+    children: [
+      Container(
+        width: double.infinity,
+        height: 56,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: isStep2Valid
+              ? [
+                  BoxShadow(
+                    color: _primaryColor.withOpacity(0.3),
+                    blurRadius: 15,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : null,
+        ),
+        child: ElevatedButton(
+          onPressed: isStep2Valid && !submitting ? submit : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isStep2Valid ? _primaryColor : Color(0xFF9CA3AF),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: submitting
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.save_rounded, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      "Simpan Profil",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
-      child: Row(
+      const SizedBox(height: 16),
+      
+      Row(
         children: [
-          Icon(
-            _currentStep == 0 ? FontAwesomeIcons.circleInfo : FontAwesomeIcons.triangleExclamation,
-            color: _currentStep == 0 ? Color(0xFF3B82F6) : Color(0xFFEA580C),
-            size: 20,
+          Expanded(
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: _primaryColor),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: OutlinedButton(
+                onPressed: _previousStep,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _primaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.arrow_back_rounded, size: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      "Data Pribadi",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 12),
+          
           Expanded(
-            child: Text(
-              _currentStep == 0 
-                  ? 'Pastikan data pribadi Anda sudah benar sebelum melanjutkan'
-                  : 'Data yang sudah disimpan tidak dapat diubah. Pastikan semua informasi sudah benar.',
-              style: TextStyle(
-                color: _currentStep == 0 ? Color(0xFF1E40AF) : Color(0xFF92400E),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: _hintColor),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: OutlinedButton(
+                onPressed: submitting ? null : _backToRegister,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _hintColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      FontAwesomeIcons.arrowLeft,
+                      color: _hintColor,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      "Ke Register",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
-    );
-  }
+    ],
+  );
+}
+
+Widget _buildInfoCard() {
+  return Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: _currentStep == 0 ? Color(0xFFEFF6FF) : Color(0xFFFEF7ED),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: _currentStep == 0 ? Color(0xFF60A5FA) : Color(0xFFFDBA74),
+      ),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          _currentStep == 0 ? FontAwesomeIcons.circleInfo : FontAwesomeIcons.triangleExclamation,
+          color: _currentStep == 0 ? Color(0xFF3B82F6) : Color(0xFFEA580C),
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            _currentStep == 0 
+                ? 'Pastikan data pribadi Anda sudah benar sebelum melanjutkan'
+                : 'Data yang sudah disimpan tidak dapat diubah. Pastikan NIK valid (10-16 digit) dan semua informasi sudah benar.', // UPDATE: 15 -> 16
+            style: TextStyle(
+              color: _currentStep == 0 ? Color(0xFF1E40AF) : Color(0xFF92400E),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 }

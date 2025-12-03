@@ -23,16 +23,12 @@ class MyApp extends StatelessWidget {
       ),
       debugShowCheckedModeBanner: false,
 
-      // ===========================================================
       // 🔹 Tambahkan route ke halaman profil
-      // ===========================================================
       routes: {
         '/profile-form': (context) => const ProfileFormPage(),
       },
 
-      // ===========================================================
       // 🔹 Tentukan halaman awal berdasarkan login
-      // ===========================================================
       home: FutureBuilder<bool>(
         future: LocalStorage.isLoggedIn(),
         builder: (context, snapshot) {

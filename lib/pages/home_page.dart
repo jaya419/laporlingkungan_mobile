@@ -50,10 +50,7 @@ class HomePageState extends State<HomePage> {
     // 🔥 MODIFIKASI: Load SEMUA data termasuk laporan SEBELUM UI tampil
     _initializeAllData();
   }
-
-  // =========================================================
-  // 🔥 INITIALIZE ALL DATA - METHOD BARU
-  // =========================================================
+  // 🔥 INITIALIZE ALL DATA - METHOD BAR
   Future<void> _initializeAllData() async {
     try {
       // 🔹 Step 1: Load data cached terlebih dahulu
@@ -79,10 +76,7 @@ class HomePageState extends State<HomePage> {
       }
     }
   }
-
-  // =========================================================
-  // 🔥 METHOD REFRESH - UNTUK PULL TO REFRESH
-  // =========================================================
+  // 🔥 METHOD REFRESH - UNTUK PULL TO REFRES
   Future<void> _handleRefresh() async {
     debugPrint("🔄 Pull to refresh triggered");
     
@@ -118,10 +112,7 @@ class HomePageState extends State<HomePage> {
       }
     }
   }
-
-  // =========================================================
-  // 🔥 LOAD USER DAN PROFILE - SAMA SEPERTI DI HISTORY PAGE
-  // =========================================================
+  // 🔥 LOAD USER DAN PROFILE - SAMA SEPERTI DI HISTORY PAG
   Future<void> _loadUserAndProfile() async {
     try {
       // SAMA PERSIS DENGAN CARA DI HISTORY PAGE
@@ -171,18 +162,12 @@ class HomePageState extends State<HomePage> {
       debugPrint('Error loading profile in HomePage: $e');
     }
   }
-
-  // =========================================================
-  // 🔹 Helper: Ambil inisial dari nama - SAMA SEPERTI DI HISTORY PAGE
-  // =========================================================
+  // 🔹 Helper: Ambil inisial dari nama - SAMA SEPERTI DI HISTORY PAG
   String getInitial(String? name) {
     if (name == null || name.isEmpty) return 'U';
     return name[0].toUpperCase();
   }
-
-  // =========================================================
-  // 🔹 LOAD DATA CACHED UNTUK TAMPILAN INSTAN - DIPERBAIKI
-  // =========================================================
+  // 🔹 LOAD DATA CACHED UNTUK TAMPILAN INSTAN - DIPERBAIK
   Future<void> _loadCachedData() async {
     try {
       await LocalStorage.ensureInitialized();
@@ -245,10 +230,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error loading cached data: $e");
     }
   }
-
-  // =========================================================
-  // 🔥 LOAD CACHED LOCATION CEPAT
-  // =========================================================
+  // 🔥 LOAD CACHED LOCATION CEPA
   Future<void> _loadCachedLocationFast() async {
     try {
       final cachedLocation = await LocalStorage.getLastLocation();
@@ -269,10 +251,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error loading cached location: $e");
     }
   }
-
-  // =========================================================
-  // 🔥 LOAD CACHED LAPORAN JIKA ADA
-  // =========================================================
+  // 🔥 LOAD CACHED LAPORAN JIKA AD
   Future<void> _loadCachedReports() async {
     try {
       final cachedReports = await LocalStorage.getLastReports();
@@ -287,10 +266,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error loading cached reports: $e");
     }
   }
-
-  // =========================================================
-  // 🔹 LOAD DATA TERBARU DI BACKGROUND
-  // =========================================================
+  // 🔹 LOAD DATA TERBARU DI BACKGROUN
   Future<void> _loadFreshDataInBackground() async {
     try {
       await LocalStorage.ensureInitialized();
@@ -305,10 +281,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Background data loading error: $e");
     }
   }
-
-  // =========================================================
-  // 🔥 LOAD LAPORAN SAAT INISIALISASI - DIPANGGIL LANGSUNG
-  // =========================================================
+  // 🔥 LOAD LAPORAN SAAT INISIALISASI - DIPANGGIL LANGSUN
   Future<void> _loadRecentReportsImmediately() async {
     try {
       if (!mounted) return;
@@ -350,20 +323,14 @@ class HomePageState extends State<HomePage> {
       });
     }
   }
-
-  // =========================================================
-  // 🔥 REFRESH LAPORAN TERBARU (BISA DIPANGGIL DARI LUAR)
-  // =========================================================
+  // 🔥 REFRESH LAPORAN TERBARU (BISA DIPANGGIL DARI LUAR
   void refreshRecentReports() {
     if (mounted) {
       debugPrint("🔄 Manual refresh laporan terbaru dipanggil");
       _loadRecentReportsImmediately();
     }
   }
-
-  // =========================================================
-  // 🔹 LOAD DATA USER DARI API - DIPERBARUI
-  // =========================================================
+  // 🔹 LOAD DATA USER DARI API - DIPERBARU
   Future<void> _loadUserData() async {
     try {
       final response = await ApiService.getUserData();
@@ -401,10 +368,7 @@ class HomePageState extends State<HomePage> {
       await _fallbackToCachedUser();
     }
   }
-
-  // =========================================================
-  // 🔹 FALLBACK KE CACHED USER JIKA API GAGAL
-  // =========================================================
+  // 🔹 FALLBACK KE CACHED USER JIKA API GAGA
   Future<void> _fallbackToCachedUser() async {
     try {
       final cachedUser = await LocalStorage.getUserData();
@@ -425,10 +389,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error fallback: $e");
     }
   }
-
-  // =========================================================
-  // 🔥 AMBIL POSISI GPS - VERSI CEPAT
-  // =========================================================
+  // 🔥 AMBIL POSISI GPS - VERSI CEPA
   Future<void> _determinePosition() async {
     if (locationLoading) return;
     
@@ -492,10 +453,7 @@ class HomePageState extends State<HomePage> {
       if (mounted) setState(() => locationLoading = false);
     }
   }
-
-  // =========================================================
-  // 🔥 LOAD LOKASI DI BACKGROUND (TANPA LOADING INDICATOR)
-  // =========================================================
+  // 🔥 LOAD LOKASI DI BACKGROUND (TANPA LOADING INDICATOR
   Future<void> _determinePositionInBackground() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -529,10 +487,7 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Background location error: $e");
     }
   }
-
-  // =========================================================
-  // 🔥 METHOD UNTUK GUNAKAN LOKASI CACHED
-  // =========================================================
+  // 🔥 METHOD UNTUK GUNAKAN LOKASI CACHE
   void _useCachedLocation(Position position) {
     _applyLocationToUI(position);
     if (mounted) {
@@ -541,10 +496,7 @@ class HomePageState extends State<HomePage> {
       );
     }
   }
-
-  // =========================================================
-  // 🔥 METHOD UNTUK MENERAPKAN LOKASI KE UI
-  // =========================================================
+  // 🔥 METHOD UNTUK MENERAPKAN LOKASI KE U
   void _applyLocationToUI(Position position) async {
     final newLatLng = latLng2.LatLng(position.latitude, position.longitude);
     
@@ -563,10 +515,7 @@ class HomePageState extends State<HomePage> {
     
     debugPrint("📍 Lokasi diperbarui: ${position.latitude}, ${position.longitude}");
   }
-
-  // =========================================================
-  // 🔹 KONVERSI KOORDINAT → ALAMAT
-  // =========================================================
+  // 🔹 KONVERSI KOORDINAT → ALAMA
   Future<void> _getAddressFromLatLng(double lat, double lon) async {
     try {
       final placemarks = await placemarkFromCoordinates(lat, lon)
@@ -602,15 +551,12 @@ class HomePageState extends State<HomePage> {
   String _getTileUrl() {
     return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   }
-
-  // =========================================================
-  // 🔹 HELPER METHODS UNTUK LAPORAN - DIPERBARUI
-  // =========================================================
+  // 🔹 HELPER METHODS UNTUK LAPORAN - DIPERBARU
   
   String getImageUrl(dynamic r) {
     final image = r['image'] ?? '';
     if (image.isEmpty) return '';
-    const baseUrl = 'http://192.168.1.12:8000';
+    const baseUrl = 'https://0655ee7d9513.ngrok-free.app';
     if (image.startsWith('http')) return image;
     return '$baseUrl/storage/$image';
   }
@@ -664,10 +610,7 @@ class HomePageState extends State<HomePage> {
         return 'Menunggu';
     }
   }
-
-  // =========================================================
-  // 🔹 UI - DENGAN DESAIN BARU TANPA FOTO PROFIL DI APP BAR
-  // =========================================================
+  // 🔹 UI - DENGAN DESAIN BARU TANPA FOTO PROFIL DI APP BA
   @override
   Widget build(BuildContext context) {
     return Scaffold(
