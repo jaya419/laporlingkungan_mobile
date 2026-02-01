@@ -266,7 +266,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: profilePhoto != null
                           ? ClipOval(
                               child: Image.network(
-                                'https://0655ee7d9513.ngrok-free.app/storage/$profilePhoto',
+                                'https://03d31d9d683d.ngrok-free.app/storage/$profilePhoto',
                                 width: 80,
                                 height: 80,
                                 fit: BoxFit.cover,

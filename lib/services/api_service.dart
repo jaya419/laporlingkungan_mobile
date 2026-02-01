@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'local_storage.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://0655ee7d9513.ngrok-free.app';
+  static const String baseUrl = 'https://03d31d9d683d.ngrok-free.app';
   static const Duration _timeout = Duration(seconds: 15);
 
   // 🔹 TOKEN & HEADER

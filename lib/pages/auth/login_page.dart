@@ -235,116 +235,123 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildSplashScreen() {
-    return Container(
-      color: Color(0xFFF8FAFC),
-      child: Stack(
-        children: [
-          // BACKGROUND DECORATION SAMA DENGAN SEBELUMNYA
-          Positioned(
-            top: -80,
-            left: -80,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: Color(0xFF2E8B57).withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
+Widget _buildSplashScreen() {
+  return Container(
+    color: Color(0xFFF8FAFC),
+    child: Stack(
+      children: [
+        // BACKGROUND DECORATION SAMA DENGAN SEBELUMNYA
+        Positioned(
+          top: -80,
+          left: -80,
+          child: Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(
+              color: Color(0xFF2E8B57).withOpacity(0.1),
+              shape: BoxShape.circle,
             ),
           ),
-          Positioned(
-            bottom: -100,
-            right: -80,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: Color(0xFF3CB371).withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
+        ),
+        Positioned(
+          bottom: -100,
+          right: -80,
+          child: Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(
+              color: Color(0xFF3CB371).withOpacity(0.1),
+              shape: BoxShape.circle,
             ),
           ),
-          
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2E8B57).withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(
-                        FontAwesomeIcons.leaf,
-                        size: 60,
-                        color: const Color(0xFF2E8B57),
-                      ),
-                      Positioned(
-                        top: 20,
-                        right: 20,
-                        child: Container(
-                          width: 35,
-                          height: 35,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2E8B57),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: Icon(
-                            FontAwesomeIcons.locationDot,
-                            size: 16,
-                            color: Colors.white,
-                          ),
+        ),
+        
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // LOGO DARI ASSETS - TANPA DAUN DAN LOCATION
+            Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                color: Colors.transparent, // HAPUS BACKGROUND CIRCLE
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: ClipOval(
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Image.asset(
+                      'assets/logo.jpg',
+                      fit: BoxFit.cover,
+                      width: 120,
+                      height: 120,
+                      errorBuilder: (context, error, stackTrace) {
+                        // FALLBACK JIKA GAMBAR TIDAK DITEMUKAN
+                        return Container(
+                          color: Color(0xFF2E8B57),
+                          child: Center(
+                            child: Icon(
+                              Icons.report_problem,
+                              size: 40,
+                              color: Colors.white,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 40),
-              Text(
-                "Lapor Lingkungan",
+            ),
+            const SizedBox(height: 40),
+            Text(
+              "Lapor Lingkungan",
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1F2937),
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                "Sistem Informasi Pelaporan Sampah dan Lingkungan Kotor Berbasis Android dengan Fitur Geo-Tagging",
                 style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1F2937),
-                  letterSpacing: 1.2,
+                  fontSize: 16,
+                  color: Color(0xFF6B7280),
+                  fontWeight: FontWeight.w400,
+                  height: 1.5,
                 ),
+                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40),
-                child: Text(
-                  "Sistem Informasi Pelaporan Sampah dan Lingkungan Kotor Berbasis Android dengan Fitur Geo-Tagging",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w400,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 30),
-              _buildFeaturesList(),
-            ],
-          ),
-          Positioned(
-            bottom: 40,
-            left: 24,
-            right: 24,
-            child: _buildContinueButton(),
-          ),
-        ],
-      ),
-    );
-  }
+            ),
+            const SizedBox(height: 30),
+            _buildFeaturesList(),
+          ],
+        ),
+        Positioned(
+          bottom: 40,
+          left: 24,
+          right: 24,
+          child: _buildContinueButton(),
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildFeaturesList() {
     return Container(

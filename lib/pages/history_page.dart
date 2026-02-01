@@ -192,7 +192,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
       if (image.startsWith('http')) return image;
       
       // Jika relative path, tambahkan base URL
-      const baseUrl = 'https://0655ee7d9513.ngrok-free.app';
+      const baseUrl = 'https://03d31d9d683d.ngrok-free.app';
       return '$baseUrl/storage/$image';
     } catch (e) {
       debugPrint("Error getImageUrl: $e");

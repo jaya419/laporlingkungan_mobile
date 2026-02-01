@@ -556,7 +556,7 @@ class HomePageState extends State<HomePage> {
   String getImageUrl(dynamic r) {
     final image = r['image'] ?? '';
     if (image.isEmpty) return '';
-    const baseUrl = 'https://0655ee7d9513.ngrok-free.app';
+    const baseUrl = 'https://03d31d9d683d.ngrok-free.app';
     if (image.startsWith('http')) return image;
     return '$baseUrl/storage/$image';
   }
