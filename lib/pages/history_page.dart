@@ -494,7 +494,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
     );
   }
 
-  // 🔥 WIDGET BUILD REPORT CARD YANG SAMA DENGAN HOME PAGE - TAPI DITAMBAHKAN TOMBOL
+  // 🔥 PERUBAHAN: Widget build report card yang lebih sederhana tanpa panel "Laporan"
   Widget _buildReportCard(dynamic report, int index) {
     final imageUrl = getImageUrl(report);
     final title = report['title'] ?? 'Tanpa Judul';
@@ -508,278 +508,207 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
       margin: EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Gambar atau placeholder gradient - SAMA DENGAN HOME PAGE + GESTURE DETECTOR
-          GestureDetector(
-            onTap: imageUrl.isNotEmpty ? () {
-              _showFullScreenImage(imageUrl, title);
-            } : null,
-            child: Container(
-              height: 140,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF2E8B57).withOpacity(0.7), Color(0xFF4CAF7D).withOpacity(0.7)],
-                ),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  topRight: Radius.circular(20),
-                ),
-                image: imageUrl.isNotEmpty ? DecorationImage(
-                  image: NetworkImage(imageUrl),
-                  fit: BoxFit.cover,
-                ) : null,
-              ),
-              child: imageUrl.isEmpty ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      FontAwesomeIcons.image,
-                      size: 40,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Tidak ada gambar',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ) : Stack(
-                children: [
-                  // Background image sudah ditangani oleh decoration
-                  // Overlay untuk efek hover
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(20),
-                          topRight: Radius.circular(20),
-                        ),
-                        color: Colors.black.withOpacity(0.3),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.zoom_in,
-                          color: Colors.white,
-                          size: 40,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          
-          // Content - SAMA DENGAN HOME PAGE TAPI DITAMBAHKAN TOMBOL
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header dengan judul, kategori, dan status
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header dengan waktu, kategori, dan status - SAMA DENGAN HOME PAGE
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Kategori dan Status dalam satu row - SAMA DENGAN HOME PAGE
-                    Row(
-                      children: [
-                        // Kategori
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Color(0xFF2E8B57).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            category,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF2E8B57),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        // 🔥 STATUS BADGE - SAMA DENGAN HOME PAGE
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: getStatusColor(status).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            getStatusText(status),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: getStatusColor(status),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Waktu
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6C757D),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12),
-                
-                // Judul laporan - SAMA DENGAN HOME PAGE
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF343A40),
+                // Status indicator
+                Container(
+                  width: 4,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: getStatusColor(status),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                SizedBox(height: 8),
+                SizedBox(width: 12),
                 
-                // Deskripsi - SAMA DENGAN HOME PAGE
-                if (description.isNotEmpty && description != '-')
-                  Column(
+                // Title dan status
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Title
                       Text(
-                        description,
+                        title,
                         style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF6C757D),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF343A40),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 8),
-                    ],
-                  ),
-                
-                // Alamat - SAMA DENGAN HOME PAGE
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        FontAwesomeIcons.locationDot,
-                        size: 12,
-                        color: Color(0xFF6C757D),
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF6C757D),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                
-                // 🔥 TOMBOL TAMBAHAN KHUSUS UNTUK HISTORY PAGE - PERTAHANKAN FITUR INI
-                SizedBox(height: 12),
-                Row(
-                  children: [
-                    // Tombol Lihat Foto - HANYA JIKA ADA GAMBAR
-                    if (imageUrl.isNotEmpty) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            _showFullScreenImage(imageUrl, title);
-                          },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Color(0xFF2E8B57),
-                            side: BorderSide(color: Color(0xFF2E8B57)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                      SizedBox(height: 4),
+                      
+                      // Category and Status
+                      Row(
+                        children: [
+                          // Kategori
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Color(0xFF2E8B57).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            padding: EdgeInsets.symmetric(vertical: 8),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.photo_library_outlined, size: 16),
-                              SizedBox(width: 6),
-                              Text(
-                                'Lihat Foto',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                    ],
-                    
-                    // Tombol Hapus - FITUR KHUSUS HISTORY PAGE
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => deleteReport(report['id'], title),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Color(0xFFE74C3C),
-                          side: BorderSide(color: Color(0xFFE74C3C)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.delete_outline, size: 16),
-                            SizedBox(width: 6),
-                            Text(
-                              'Hapus',
+                            child: Text(
+                              category,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 12,
+                                color: Color(0xFF2E8B57),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          SizedBox(width: 8),
+                          
+                          // Status badge
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: getStatusColor(status).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              getStatusText(status),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: getStatusColor(status),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                
+                // Time
+                Text(
+                  time,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6C757D),
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
+            
+            // Description
+            if (description.isNotEmpty && description != '-') ...[
+              SizedBox(height: 12),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF6C757D),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            
+            // Location
+            SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    FontAwesomeIcons.locationDot,
+                    size: 12,
+                    color: Color(0xFF6C757D),
+                  ),
+                ),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    address,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6C757D),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            
+            // Action buttons
+            SizedBox(height: 12),
+            Row(
+              children: [
+                // Tombol Lihat Foto - HANYA JIKA ADA GAMBAR
+                if (imageUrl.isNotEmpty) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        _showFullScreenImage(imageUrl, title);
+                      },
+                      icon: Icon(Icons.photo_library_outlined, size: 16),
+                      label: Text(
+                        'Lihat Foto',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Color(0xFF2E8B57),
+                        side: BorderSide(color: Color(0xFF2E8B57)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                ],
+                
+                // Tombol Hapus - FITUR KHUSUS HISTORY PAGE
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => deleteReport(report['id'], title),
+                    icon: Icon(Icons.delete_outline, size: 16),
+                    label: Text(
+                      'Hapus',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Color(0xFFE74C3C),
+                      side: BorderSide(color: Color(0xFFE74C3C)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -929,18 +858,24 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
         // 🔥 PERUBAHAN: Hapus actions/avatar di AppBar
         actions: [],
       ),
-      body: reports.isEmpty
-          ? _buildEmptyState()
-          : RefreshIndicator(
-              onRefresh: load,
-              child: ListView.builder(
-                padding: EdgeInsets.all(16),
-                itemCount: reports.length,
-                itemBuilder: (context, index) {
-                  return _buildReportCard(reports[index], index);
-                },
+      // 🔥 PERUBAHAN: Tambahkan Container dengan ukuran lebih kecil
+      body: Container(
+        constraints: BoxConstraints(
+          maxWidth: 600, // Batasi lebar maksimum
+        ),
+        child: reports.isEmpty
+            ? _buildEmptyState()
+            : RefreshIndicator(
+                onRefresh: load,
+                child: ListView.builder(
+                  padding: EdgeInsets.all(16),
+                  itemCount: reports.length,
+                  itemBuilder: (context, index) {
+                    return _buildReportCard(reports[index], index);
+                  },
+                ),
               ),
-            ),
+      ),
     );
   }
 }

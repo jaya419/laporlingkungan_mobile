@@ -343,7 +343,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    "Daftar Akun Lapor Lingkungan",
+                    "Daftar akun",
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -356,7 +356,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
             ),
             const SizedBox(height: 12),
             Text(
-              "Bergabung untuk melaporkan masalah lingkungan di Kota Palu",
+              "Daftar akun terlebih dahulu jika belum\njika belum memiliki akun!",
               style: TextStyle(
                 fontSize: 16,
                 color: Color(0xFF6B7280),

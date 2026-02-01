@@ -555,7 +555,7 @@ Widget _buildSplashScreen() {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  "Selamat Datang\nKembali",
+                  "Login akun",
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -568,7 +568,7 @@ Widget _buildSplashScreen() {
           ),
           const SizedBox(height: 12),
           Text(
-            "Masuk untuk melanjutkan pelaporan lingkungan",
+            "Login terlebih dahulu untuk\nmasuk kedalam sistem",
             style: TextStyle(
               fontSize: 16,
               color: Color(0xFF6B7280),

@@ -312,7 +312,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // 🔥 AMBIL LOKASI - DENGAN VALIDASI BOUNDARY KOTA PALU
+  // 🔥 AMBIL LOKASI - DENGAN VALIDASI BOUNDARY KOTA PALU (SEPERTI DI HOME PAGE)
   Future<void> getCurrentLocation() async {
     if (_gettingLocation) return;
     
@@ -347,34 +347,53 @@ Future<void> _handleMapTap(LatLng latlng) async {
         return;
       }
 
-      // 🔥 GUNAKAN LAST KNOWN POSITION DULU UNTUK LEBIH CEPAT
-      Position? lastPosition = await Geolocator.getLastKnownPosition();
-      if (lastPosition != null) {
-        // 🔥 CEK BOUNDARY TERLEBIH DAHULU UNTUK EFISIENSI
-        if (_isInPaluBoundary(lastPosition.latitude, lastPosition.longitude)) {
-          // 🔥 CEK DETAIL APAKAH DI KOTA PALU
-          final isInPalu = await _isLocationInPalu(
-            lastPosition.latitude, 
-            lastPosition.longitude
+      // 🔥 PERBAIKAN: Gunakan pendekatan multi-langkah untuk akurasi maksimal (SEPERTI DI HOME PAGE)
+      Position position;
+      
+      // Langkah 1: Coba dapatkan lokasi dengan akurasi tertinggi
+      try {
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.bestForNavigation, // 🔥 LEBIH AKURAT DARI BEST
+          forceAndroidLocationManager: true,
+          timeLimit: const Duration(seconds: 25), // 🔥 PERPANJANG TIMEOUT
+        );
+        
+        // 🔥 PERBAIKAN: Validasi akurasi lokasi
+        if (position.accuracy > 2) { // Jika akurasi kurang dari 2 meter, coba lagi
+          debugPrint("⚠️ Akurasi lokasi kurang baik (${position.accuracy}m), mencoba lagi...");
+          
+          // Coba lagi dengan akurasi tertinggi
+          position = await Geolocator.getCurrentPosition(
+            desiredAccuracy: LocationAccuracy.bestForNavigation,
+            forceAndroidLocationManager: true,
+            timeLimit: const Duration(seconds: 25),
           );
           
-          if (isInPalu) {
-            _applyLocationToUI(lastPosition);
-            _showSnackBar('Lokasi berhasil diambil (cepat) - Kota Palu');
-          } else {
-            _showOutsidePaluWarning();
+          // Jika masih kurang akurat, coba dengan pendekatan berbeda
+          if (position.accuracy > 50) {
+            debugPrint("⚠️ Akurasi masih kurang baik (${position.accuracy}m), mencoba dengan pendekatan berbeda...");
+            
+            // Tunggu sebentar agar GPS dapat melacak lebih banyak satelit
+            await Future.delayed(const Duration(seconds: 2));
+            
+            // Coba dengan akurasi tinggi
+            position = await Geolocator.getCurrentPosition(
+              desiredAccuracy: LocationAccuracy.high,
+              forceAndroidLocationManager: true,
+              timeLimit: const Duration(seconds: 30),
+            );
           }
-        } else {
-          _showOutsidePaluWarning();
         }
-        return;
+      } catch (e) {
+        debugPrint("⚠️ Error dengan akurasi tertinggi, mencoba dengan akurasi tinggi: $e");
+        // Jika gagal dengan akurasi tertinggi, coba dengan akurasi tinggi
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          forceAndroidLocationManager: true,
+          timeLimit: const Duration(seconds: 30),
+        );
       }
-
-      // Jika tidak ada last known, ambil current position
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-      );
-
+      
       // 🔥 CEK BOUNDARY TERLEBIH DAHULU
       if (_isInPaluBoundary(position.latitude, position.longitude)) {
         // 🔥 CEK DETAIL APAKAH DI KOTA PALU
@@ -405,7 +424,7 @@ Future<void> _handleMapTap(LatLng latlng) async {
     }
   }
 
-  // 🔧 METHOD UNTUK MENERAPKAN LOKASI KE UI
+  // 🔧 METHOD UNTUK MENERAPKAN LOKASI KE UI (SEPERTI DI HOME PAGE)
   void _applyLocationToUI(Position position) {
     final newLatLng = LatLng(position.latitude, position.longitude);
     
@@ -423,12 +442,15 @@ Future<void> _handleMapTap(LatLng latlng) async {
 
     // Ambil alamat
     _getAddressFromLatLng(position.latitude, position.longitude);
+    
+    debugPrint("📍 Lokasi ASLI diperbarui: ${position.latitude}, ${position.longitude} dengan akurasi ${position.accuracy}m");
   }
 
   // 🔹 KONVERSI KOORDINAT → ALAMAT
   Future<void> _getAddressFromLatLng(double lat, double lon) async {
     try {
-      final placemarks = await placemarkFromCoordinates(lat, lon);
+      final placemarks = await placemarkFromCoordinates(lat, lon)
+          .timeout(const Duration(seconds: 10)); // 🔥 PERPANJANG TIMEOUT UNTUK GEOCODING
       if (placemarks.isNotEmpty && mounted) {
         final p = placemarks.first;
         setState(() {

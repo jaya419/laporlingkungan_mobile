@@ -5,8 +5,23 @@ import 'pages/main_page.dart';
 import 'pages/profile_form_page.dart';
 
 void main() async {
+  // Pastikan binding Flutter sudah diinisialisasi sebelum menjalankan kode asinkron
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inisialisasi LocalStorage
   await LocalStorage.init();
+  
+  // 🔥 TAMBAHKAN BARIS INI: Bersihkan cache lokasi lama saat aplikasi mulai
+  // Ini hanya akan berjalan sekali saat startup aplikasi
+  try {
+    await LocalStorage.clearLastLocation();
+    debugPrint("✅ Cache lokasi lama telah dibersihkan saat startup.");
+  } catch (e) {
+    // Tangkap jika terjadi error, misalnya jika LocalStorage belum siap
+    debugPrint("⚠️ Gagal membersihkan cache lokasi: $e");
+  }
+  
+  // Jalankan aplikasi
   runApp(const MyApp());
 }
 

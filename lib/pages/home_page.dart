@@ -26,10 +26,6 @@ class HomePageState extends State<HomePage> {
   late MapController _mapController;
   latLng2.LatLng? _currentLatLng;
 
-  // 🔥 VARIABLE CACHE UNTUK LOKASI
-  Position? _cachedPosition;
-  DateTime? _lastLocationFetch;
-
   // 🔥 VARIABLE UNTUK LAPORAN TERBARU
   List<dynamic> _recentReports = [];
   bool _reportsLoading = true;
@@ -42,6 +38,10 @@ class HomePageState extends State<HomePage> {
   // 🔥 TAMBAHKAN: Key untuk RefreshIndicator
   final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey = GlobalKey<RefreshIndicatorState>();
 
+  // 🔥 VARIABEL BARU UNTUK OPSI ALAMAT
+  bool _showFullAddress = false;
+  String _fullAddress = '';
+
   @override
   void initState() {
     super.initState();
@@ -50,10 +50,11 @@ class HomePageState extends State<HomePage> {
     // 🔥 MODIFIKASI: Load SEMUA data termasuk laporan SEBELUM UI tampil
     _initializeAllData();
   }
-  // 🔥 INITIALIZE ALL DATA - METHOD BAR
+
+  // 🔥 INITIALIZE ALL DATA - METHOD BARU
   Future<void> _initializeAllData() async {
     try {
-      // 🔹 Step 1: Load data cached terlebih dahulu
+      // 🔹 Step 1: Load data cached terlebih dahulu (TANPA LOKASI)
       await _loadCachedData();
 
       // 🔹 Step 2: Load laporan terbaru LANGSUNG (prioritas tinggi)
@@ -62,6 +63,9 @@ class HomePageState extends State<HomePage> {
       // 🔹 Step 3: Load data fresh di background
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _loadFreshDataInBackground();
+        
+        // 🔥 PERUBAHAN PENTING: Ambil lokasi SAAT INI setelah UI tampil, bukan dari cache
+        _determinePosition();
       });
 
       // 🔹 Step 4: Set loading false setelah semua data utama dimuat
@@ -76,16 +80,17 @@ class HomePageState extends State<HomePage> {
       }
     }
   }
-  // 🔥 METHOD REFRESH - UNTUK PULL TO REFRES
+
+  // 🔥 METHOD REFRESH - UNTUK PULL TO REFRESH
   Future<void> _handleRefresh() async {
     debugPrint("🔄 Pull to refresh triggered");
     
     try {
-      // Refresh semua data secara paralel
+      // Refresh semua data secara paralel, termasuk lokasi asli
       await Future.wait([
         _loadUserData(),
         _loadRecentReportsImmediately(),
-        _determinePositionInBackground(),
+        _determinePosition(), // 🔥 SELALU AMBIL LOKASI ASLI SAAT REFRESH
       ]);
       
       debugPrint("✅ All data refreshed successfully");
@@ -112,7 +117,8 @@ class HomePageState extends State<HomePage> {
       }
     }
   }
-  // 🔥 LOAD USER DAN PROFILE - SAMA SEPERTI DI HISTORY PAG
+
+  // 🔥 LOAD USER DAN PROFILE - SAMA SEPERTI DI HISTORY PAGE
   Future<void> _loadUserAndProfile() async {
     try {
       // SAMA PERSIS DENGAN CARA DI HISTORY PAGE
@@ -162,12 +168,14 @@ class HomePageState extends State<HomePage> {
       debugPrint('Error loading profile in HomePage: $e');
     }
   }
-  // 🔹 Helper: Ambil inisial dari nama - SAMA SEPERTI DI HISTORY PAG
+
+  // 🔹 Helper: Ambil inisial dari nama - SAMA SEPERTI DI HISTORY PAGE
   String getInitial(String? name) {
     if (name == null || name.isEmpty) return 'U';
     return name[0].toUpperCase();
   }
-  // 🔹 LOAD DATA CACHED UNTUK TAMPILAN INSTAN - DIPERBAIK
+
+  // 🔹 LOAD DATA CACHED UNTUK TAMPILAN INSTAN - TANPA LOKASI
   Future<void> _loadCachedData() async {
     try {
       await LocalStorage.ensureInitialized();
@@ -219,9 +227,6 @@ class HomePageState extends State<HomePage> {
       // 🔥 TAMBAHKAN: Load data profil untuk foto
       await _loadUserAndProfile();
 
-      // 🔥 OPTIMASI: Load lokasi cached dengan prioritas tinggi
-      await _loadCachedLocationFast();
-
       // 🔥 TAMBAHKAN: Load cached laporan terbaru jika ada
       await _loadCachedReports();
 
@@ -230,28 +235,8 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error loading cached data: $e");
     }
   }
-  // 🔥 LOAD CACHED LOCATION CEPA
-  Future<void> _loadCachedLocationFast() async {
-    try {
-      final cachedLocation = await LocalStorage.getLastLocation();
-      if (cachedLocation != null && mounted) {
-        setState(() {
-          city = cachedLocation['city'] ?? city;
-          address = cachedLocation['address'] ?? address;
-          if (cachedLocation['lat'] != null && cachedLocation['lng'] != null) {
-            _currentLatLng = latLng2.LatLng(
-              cachedLocation['lat']!,
-              cachedLocation['lng']!,
-            );
-          }
-        });
-        debugPrint("📍 Lokasi cached berhasil dimuat");
-      }
-    } catch (e) {
-      debugPrint("⚠️ Error loading cached location: $e");
-    }
-  }
-  // 🔥 LOAD CACHED LAPORAN JIKA AD
+
+  // 🔥 LOAD CACHED LAPORAN JIKA ADA
   Future<void> _loadCachedReports() async {
     try {
       final cachedReports = await LocalStorage.getLastReports();
@@ -266,7 +251,8 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error loading cached reports: $e");
     }
   }
-  // 🔹 LOAD DATA TERBARU DI BACKGROUN
+
+  // 🔹 LOAD DATA TERBARU DI BACKGROUND - TANPA LOKASI
   Future<void> _loadFreshDataInBackground() async {
     try {
       await LocalStorage.ensureInitialized();
@@ -274,14 +260,12 @@ class HomePageState extends State<HomePage> {
       // 🔹 Load data user terbaru dari API
       await _loadUserData();
 
-      // 🔥 OPTIMASI: Load lokasi terbaru di background tanpa blocking UI
-      _determinePositionInBackground();
-
     } catch (e) {
       debugPrint("⚠️ Background data loading error: $e");
     }
   }
-  // 🔥 LOAD LAPORAN SAAT INISIALISASI - DIPANGGIL LANGSUN
+
+  // 🔥 LOAD LAPORAN SAAT INISIALISASI - DIPANGGIL LANGSUNG
   Future<void> _loadRecentReportsImmediately() async {
     try {
       if (!mounted) return;
@@ -323,14 +307,16 @@ class HomePageState extends State<HomePage> {
       });
     }
   }
-  // 🔥 REFRESH LAPORAN TERBARU (BISA DIPANGGIL DARI LUAR
+
+  // 🔥 REFRESH LAPORAN TERBARU (BISA DIPANGGIL DARI LUAR)
   void refreshRecentReports() {
     if (mounted) {
       debugPrint("🔄 Manual refresh laporan terbaru dipanggil");
       _loadRecentReportsImmediately();
     }
   }
-  // 🔹 LOAD DATA USER DARI API - DIPERBARU
+
+  // 🔹 LOAD DATA USER DARI API - DIPERBARUI
   Future<void> _loadUserData() async {
     try {
       final response = await ApiService.getUserData();
@@ -368,7 +354,8 @@ class HomePageState extends State<HomePage> {
       await _fallbackToCachedUser();
     }
   }
-  // 🔹 FALLBACK KE CACHED USER JIKA API GAGA
+
+  // 🔹 FALLBACK KE CACHED USER JIKA API GAGAL
   Future<void> _fallbackToCachedUser() async {
     try {
       final cachedUser = await LocalStorage.getUserData();
@@ -389,26 +376,19 @@ class HomePageState extends State<HomePage> {
       debugPrint("⚠️ Error fallback: $e");
     }
   }
-  // 🔥 AMBIL POSISI GPS - VERSI CEPA
+
+  // 🔥 AMBIL POSISI GPS - DIPERBAIKI UNTUK AKURASI MAKSIMAL
   Future<void> _determinePosition() async {
     if (locationLoading) return;
     
     setState(() => locationLoading = true);
 
     try {
-      final now = DateTime.now();
-      if (_cachedPosition != null && 
-          _lastLocationFetch != null && 
-          now.difference(_lastLocationFetch!).inSeconds < 10) {
-        _useCachedLocation(_cachedPosition!);
-        return;
-      }
-
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Layanan lokasi tidak aktif')),
+            const SnackBar(content: Text('Layanan lokasi tidak aktif. Mohon aktifkan GPS.')),
           );
         }
         return;
@@ -418,85 +398,86 @@ class HomePageState extends State<HomePage> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Izin lokasi ditolak. Tidak dapat mengambil lokasi.')),
+            );
+          }
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Izin lokasi ditolak permanen. Mohon ubah di pengaturan.')),
+          );
+        }
         return;
       }
 
-      Position? lastPosition = await Geolocator.getLastKnownPosition();
-      if (lastPosition != null) {
-        _useCachedLocation(lastPosition);
-        _cachedPosition = lastPosition;
-        _lastLocationFetch = DateTime.now();
-        return;
+      // 🔥 PERBAIKAN: Gunakan pendekatan multi-langkah untuk akurasi maksimal
+      Position pos;
+      
+      // Langkah 1: Coba dapatkan lokasi dengan akurasi tertinggi
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.bestForNavigation, // 🔥 LEBIH AKURAT DARI BEST
+          forceAndroidLocationManager: true,
+          timeLimit: const Duration(seconds: 25), // 🔥 PERPANJANG TIMEOUT
+        );
+        
+        // 🔥 PERBAIKAN: Validasi akurasi lokasi
+        if (pos.accuracy > 2) { // Jika akurasi kurang dari 2 meter, coba lagi
+          debugPrint("⚠️ Akurasi lokasi kurang baik (${pos.accuracy}m), mencoba lagi...");
+          
+          // Coba lagi dengan akurasi tertinggi
+          pos = await Geolocator.getCurrentPosition(
+            desiredAccuracy: LocationAccuracy.bestForNavigation,
+            forceAndroidLocationManager: true,
+            timeLimit: const Duration(seconds: 25),
+          );
+          
+          // Jika masih kurang akurat, coba dengan pendekatan berbeda
+          if (pos.accuracy > 50) {
+            debugPrint("⚠️ Akurasi masih kurang baik (${pos.accuracy}m), mencoba dengan pendekatan berbeda...");
+            
+            // Tunggu sebentar agar GPS dapat melacak lebih banyak satelit
+            await Future.delayed(const Duration(seconds: 2));
+            
+            // Coba dengan akurasi tinggi
+            pos = await Geolocator.getCurrentPosition(
+              desiredAccuracy: LocationAccuracy.high,
+              forceAndroidLocationManager: true,
+              timeLimit: const Duration(seconds: 30),
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint("⚠️ Error dengan akurasi tertinggi, mencoba dengan akurasi tinggi: $e");
+        // Jika gagal dengan akurasi tertinggi, coba dengan akurasi tinggi
+        pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          forceAndroidLocationManager: true,
+          timeLimit: const Duration(seconds: 30),
+        );
       }
-
-      final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-      ).timeout(const Duration(seconds: 8));
       
       _applyLocationToUI(pos);
-      _cachedPosition = pos;
-      _lastLocationFetch = DateTime.now();
       
     } catch (e) {
       debugPrint("⚠️ Error lokasi: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal mengambil lokasi')),
+          const SnackBar(content: Text('Gagal mengambil lokasi. Pastikan GPS aktif dan coba lagi.')),
         );
       }
     } finally {
       if (mounted) setState(() => locationLoading = false);
     }
   }
-  // 🔥 LOAD LOKASI DI BACKGROUND (TANPA LOADING INDICATOR
-  Future<void> _determinePositionInBackground() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
 
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission != LocationPermission.whileInUse && 
-          permission != LocationPermission.always) {
-        return;
-      }
-
-      Position? lastPosition = await Geolocator.getLastKnownPosition();
-      if (lastPosition != null && mounted) {
-        _applyLocationToUI(lastPosition);
-        _cachedPosition = lastPosition;
-        _lastLocationFetch = DateTime.now();
-        return;
-      }
-
-      final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-      );
-
-      if (mounted) {
-        _applyLocationToUI(pos);
-        _cachedPosition = pos;
-        _lastLocationFetch = DateTime.now();
-      }
-
-    } catch (e) {
-      debugPrint("⚠️ Background location error: $e");
-    }
-  }
-  // 🔥 METHOD UNTUK GUNAKAN LOKASI CACHE
-  void _useCachedLocation(Position position) {
-    _applyLocationToUI(position);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lokasi diperbarui (dari cache)')),
-      );
-    }
-  }
-  // 🔥 METHOD UNTUK MENERAPKAN LOKASI KE U
+  // 🔥 METHOD UNTUK MENERAPKAN LOKASI KE UI
   void _applyLocationToUI(Position position) async {
     final newLatLng = latLng2.LatLng(position.latitude, position.longitude);
     
@@ -513,46 +494,52 @@ class HomePageState extends State<HomePage> {
 
     _getAddressFromLatLng(position.latitude, position.longitude);
     
-    debugPrint("📍 Lokasi diperbarui: ${position.latitude}, ${position.longitude}");
+    debugPrint("📍 Lokasi ASLI diperbarui: ${position.latitude}, ${position.longitude} dengan akurasi ${position.accuracy}m");
   }
-  // 🔹 KONVERSI KOORDINAT → ALAMA
+
+  // 🔹 KONVERSI KOORDINAT → ALAMAT (DIMODIFIKASI)
   Future<void> _getAddressFromLatLng(double lat, double lon) async {
     try {
       final placemarks = await placemarkFromCoordinates(lat, lon)
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 10)); // 🔥 PERPANJANG TIMEOUT UNTUK GEOCODING
 
       if (placemarks.isNotEmpty && mounted) {
         final p = placemarks.first;
         final newCity = p.subAdministrativeArea ?? p.locality ?? '-';
-        final newAddress = "${p.street ?? ''}, ${p.subLocality ?? ''}, ${p.locality ?? ''}";
+        
+        // 🔥 PERUBAHAN: Ambil nama jalan dan alamat lengkap
+        final streetName = p.street ?? 'Jalan tidak diketahui';
+        final fullAddress = "${p.street ?? ''}, ${p.subLocality ?? ''}, ${p.locality ?? ''}";
         
         setState(() {
           city = newCity;
-          address = newAddress;
-        });
-
-        await LocalStorage.setLastLocation({
-          'city': newCity,
-          'address': newAddress,
-          'lat': lat,
-          'lng': lon,
+          address = streetName; // Hanya tampilkan nama jalan
+          _fullAddress = fullAddress; // Simpan alamat lengkap untuk opsi tampil
         });
       }
     } catch (e) {
       debugPrint("⚠️ Error ambil alamat: $e");
       if (mounted) {
         setState(() {
-          address = "Lat: ${lat.toStringAsFixed(4)}, Lng: ${lon.toStringAsFixed(4)}";
+          address = "Lokasi tidak diketahui";
+          _fullAddress = "Lokasi tidak diketahui";
         });
       }
     }
   }
 
+  // 🔥 METHOD BARU: Toggle tampil alamat
+  void _toggleAddressView() {
+    setState(() {
+      _showFullAddress = !_showFullAddress;
+    });
+  }
+
   String _getTileUrl() {
     return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   }
-  // 🔹 HELPER METHODS UNTUK LAPORAN - DIPERBARU
-  
+
+  // 🔹 HELPER METHODS UNTUK LAPORAN - DIPERBARUI
   String getImageUrl(dynamic r) {
     final image = r['image'] ?? '';
     if (image.isEmpty) return '';
@@ -610,7 +597,8 @@ class HomePageState extends State<HomePage> {
         return 'Menunggu';
     }
   }
-  // 🔹 UI - DENGAN DESAIN BARU TANPA FOTO PROFIL DI APP BA
+
+  // 🔹 UI - DENGAN DESAIN BARU TANPA FOTO PROFIL DI APP BAR
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -627,7 +615,6 @@ class HomePageState extends State<HomePage> {
           ),
         ),
         centerTitle: false,
-        // 🔥 HAPUS: Actions yang berisi foto profil dihapus seluruhnya
       ),
       body: loading 
           ? _buildLoadingScreen()
@@ -912,7 +899,7 @@ class HomePageState extends State<HomePage> {
                                 ),
                                 SizedBox(height: 12),
                                 Text(
-                                  'Lokasi saat ini',
+                                  'Menunggu lokasi...',
                                   style: TextStyle(
                                     color: Color(0xFF6C757D),
                                     fontSize: 14,
@@ -927,20 +914,48 @@ class HomePageState extends State<HomePage> {
                 ),
                 SizedBox(height: 12), // DIKURANGI DARI 16 MENJADI 12
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start, // 🔥 UBAH KE CROSSAXISSTART
                   children: [
-                    Icon(
-                      FontAwesomeIcons.locationDot,
-                      size: 14,
-                      color: Color(0xFF6C757D),
+                    Padding(
+                      padding: EdgeInsets.only(top: 2), // 🔥 TAMBAHKAN PADDING UNTUK ALIGNMENT
+                      child: Icon(
+                        FontAwesomeIcons.locationDot,
+                        size: 14,
+                        color: Color(0xFF6C757D),
+                      ),
                     ),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        address,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF6C757D),
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 🔥 PERUBAHAN: Tampilkan nama jalan dengan gaya yang lebih menonjol
+                          Text(
+                            _showFullAddress ? _fullAddress : address,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF343A40), // Warna teks lebih gelap untuk nama jalan
+                              fontWeight: FontWeight.w500, // Berat font lebih untuk menonjolkan
+                            ),
+                          ),
+                          
+                          // 🔥 OPSIONAL: Tambahkan tombol untuk toggle alamat lengkap
+                          if (_fullAddress.isNotEmpty && _fullAddress != address && _fullAddress != 'Lokasi tidak diketahui')
+                            GestureDetector(
+                              onTap: _toggleAddressView,
+                              child: Padding(
+                                padding: EdgeInsets.only(top: 4),
+                                child: Text(
+                                  _showFullAddress ? 'Tampilkan nama jalan saja' : 'Tampilkan alamat lengkap',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF2E8B57),
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
@@ -999,193 +1014,163 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  // 🔥 WIDGET BUILD REPORT CARD YANG SUDAH DITAMBAHKAN STATUS
+  // 🔥 PERUBAHAN: Widget build report card yang lebih sederhana tanpa gambar dan tombol
   Widget _buildReportCard(dynamic report) {
-    final imageUrl = getImageUrl(report);
     final title = report['title'] ?? 'Tanpa Judul';
     final description = report['description'] ?? '-';
     final category = report['category'] ?? '-';
     final address = report['address'] ?? report['location'] ?? '-';
     final time = getRelativeTime(report['created_at']);
-    final status = report['status'] ?? 'menunggu'; // 🔥 TAMBAHKAN STATUS
+    final status = report['status']?.toString().toLowerCase() ?? 'menunggu';
 
     return Container(
       margin: EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Gambar atau placeholder gradient - SAMA DENGAN HISTORY PAGE
-          Container(
-            height: 140,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF2E8B57).withOpacity(0.7), Color(0xFF4CAF7D).withOpacity(0.7)],
-              ),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-              image: imageUrl.isNotEmpty ? DecorationImage(
-                image: NetworkImage(imageUrl),
-                fit: BoxFit.cover,
-              ) : null,
-            ),
-            child: imageUrl.isEmpty ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    FontAwesomeIcons.image,
-                    size: 40,
-                    color: Colors.white.withOpacity(0.8),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Tidak ada gambar',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ) : null,
-          ),
-          
-          // Content - SUDAH DITAMBAHKAN STATUS
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header dengan judul, kategori, dan status
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header dengan waktu, kategori, dan STATUS - DITAMBAHKAN STATUS
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Kategori dan Status dalam satu row
-                    Row(
-                      children: [
-                        // Kategori
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Color(0xFF2E8B57).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            category,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF2E8B57),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        // 🔥 STATUS BADGE - TAMBAHAN BARU
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: getStatusColor(status).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            getStatusText(status),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: getStatusColor(status),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Waktu
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6C757D),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12),
-                
-                // Judul laporan - SAMA
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF343A40),
+                // Status indicator
+                Container(
+                  width: 4,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: getStatusColor(status),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                SizedBox(height: 8),
+                SizedBox(width: 12),
                 
-                // Deskripsi - SAMA
-                if (description.isNotEmpty && description != '-')
-                  Column(
+                // Title dan status
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Title
                       Text(
-                        description,
+                        title,
                         style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF6C757D),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF343A40),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 8),
+                      SizedBox(height: 4),
+                      
+                      // Category and Status
+                      Row(
+                        children: [
+                          // Kategori
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Color(0xFF2E8B57).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              category,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF2E8B57),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          
+                          // Status badge
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: getStatusColor(status).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              getStatusText(status),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: getStatusColor(status),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
+                ),
                 
-                // Alamat - SAMA
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        FontAwesomeIcons.locationDot,
-                        size: 12,
-                        color: Color(0xFF6C757D),
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF6C757D),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                // Time
+                Text(
+                  time,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6C757D),
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
+            
+            // Description
+            if (description.isNotEmpty && description != '-') ...[
+              SizedBox(height: 12),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF6C757D),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            
+            // Location
+            SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    FontAwesomeIcons.locationDot,
+                    size: 12,
+                    color: Color(0xFF6C757D),
+                  ),
+                ),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    address,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6C757D),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
